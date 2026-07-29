@@ -52,6 +52,16 @@ class SessionManager implements SessionInterface
     private bool $started = false;
 
     /**
+     * @var array Flash messages for next request
+     */
+    private array $flashNew = [];
+
+    /**
+     * @var array Flash messages from previous request
+     */
+    private array $flashOld = [];
+
+    /**
      * Create a new SessionManager instance.
      *
      * @param string|null $sessionId Optional session ID (auto-detected from cookie if null)
@@ -102,6 +112,9 @@ class SessionManager implements SessionInterface
         }
 
         $this->started = true;
+        
+        // Age flash data on start
+        $this->ageFlashData();
 
         // Random garbage collection (1% chance)
         if (random_int(1, 100) === 1) {
@@ -358,6 +371,95 @@ class SessionManager implements SessionInterface
         } catch (\Throwable $e) {
             // If decryption fails, start with empty session
             $this->data = new SessionData($this->sessionId);
+        }
+    }
+
+    /**
+     * Set a flash message for the next request.
+     *
+     * @param string $key Flash message key
+     * @param mixed $value Flash message value
+     * @return void
+     */
+    public function flash(string $key, mixed $value): void
+    {
+        $this->ensureStarted();
+        $this->flashNew[$key] = $value;
+        $this->data->set('_flash_new', $this->flashNew, SessionConfig::getDefaultTtl());
+        $this->save();
+    }
+
+    /**
+     * Get and remove a flash message.
+     *
+     * @param string $key Flash message key
+     * @return mixed|null Flash message value or null if not found
+     */
+    public function getFlash(string $key): mixed
+    {
+        $this->ensureStarted();
+        $old = $this->data->get('_flash_old') ?? [];
+        $value = $old[$key] ?? null;
+
+        if ($value !== null) {
+            unset($old[$key]);
+            $this->data->set('_flash_old', $old, SessionConfig::getDefaultTtl());
+            $this->save();
+        }
+
+        return $value;
+    }
+
+    /**
+     * Age flash data - move new flash messages to old.
+     *
+     * @return void
+     */
+    private function ageFlashData(): void
+    {
+        $new = $this->data->get('_flash_new') ?? [];
+        $this->data->set('_flash_old', $new, SessionConfig::getDefaultTtl());
+        $this->data->delete('_flash_new');
+    }
+
+    /**
+     * Regenerate session ID (security measure).
+     *
+     * @param bool $deleteOld Whether to delete the old session file
+     * @return string New session ID
+     */
+    public function regenerate(bool $deleteOld = true): string
+    {
+        $this->ensureStarted();
+        $oldId = $this->sessionId;
+        $this->sessionId = SessionHelper::generateSessionId();
+
+        // Update internal ID reference
+        $this->data->setId($this->sessionId);
+
+        // Save with new ID
+        $this->save();
+
+        if ($deleteOld) {
+            $this->storage->delete($oldId);
+        }
+
+        // Update cookie
+        $this->setCookie();
+
+        return $this->sessionId;
+    }
+
+    /**
+     * Ensure session has been started.
+     *
+     * @return void
+     * @throws SessionException
+     */
+    private function ensureStarted(): void
+    {
+        if (!$this->started) {
+            throw new SessionException('Session has not been started. Call start() first.');
         }
     }
 }

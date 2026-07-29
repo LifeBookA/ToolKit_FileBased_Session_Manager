@@ -150,4 +150,89 @@ class SessionData
     {
         $this->updatedAt = time();
     }
+
+    /**
+     * Set a value in the session data.
+     *
+     * @param string $key The key to store
+     * @param mixed $value The value to store
+     * @param int|null $ttl Optional TTL in seconds
+     * @return void
+     */
+    public function set(string $key, mixed $value, ?int $ttl = null): void
+    {
+        $this->data[$key] = $value;
+        $this->updatedAt = time();
+        
+        if ($ttl !== null) {
+            $this->expiries[$key] = time() + $ttl;
+        }
+    }
+
+    /**
+     * Get a value from the session data.
+     *
+     * @param string $key The key to retrieve
+     * @return mixed|null The value or null if not found
+     */
+    public function get(string $key): mixed
+    {
+        return $this->data[$key] ?? null;
+    }
+
+    /**
+     * Check if a key exists in the session data.
+     *
+     * @param string $key The key to check
+     * @return bool True if exists, false otherwise
+     */
+    public function has(string $key): bool
+    {
+        return isset($this->data[$key]);
+    }
+
+    /**
+     * Delete a key from the session data.
+     *
+     * @param string $key The key to delete
+     * @return void
+     */
+    public function delete(string $key): void
+    {
+        unset($this->data[$key], $this->expiries[$key]);
+        $this->updatedAt = time();
+    }
+
+    /**
+     * Get all session data.
+     *
+     * @return array All session data
+     */
+    public function getData(): array
+    {
+        return $this->data;
+    }
+
+    /**
+     * Clear all session data.
+     *
+     * @return void
+     */
+    public function clear(): void
+    {
+        $this->data = [];
+        $this->expiries = [];
+        $this->updatedAt = time();
+    }
+
+    /**
+     * Set the session ID.
+     *
+     * @param string $id New session ID
+     * @return void
+     */
+    public function setId(string $id): void
+    {
+        $this->id = $id;
+    }
 }
