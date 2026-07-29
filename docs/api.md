@@ -14,7 +14,11 @@ Complete documentation of all classes, methods, and interfaces in the Toolkit Se
 8. [SessionConfig](#sessionconfig)
 9. [SessionGarbageCollector](#sessiongarbagecollector)
 10. [SessionHelper](#sessionhelper)
-11. [Exceptions](#exceptions)
+11. [SessionSigner](#sessionsigner)
+12. [SessionMetadata](#sessionmetadata)
+13. [EventDispatcher](#eventdispatcher)
+14. [EventListenerInterface](#eventlistenerinterface)
+15. [Exceptions](#exceptions)
 
 ---
 
@@ -523,6 +527,244 @@ Validates session ID format (hexadecimal, 32 chars).
 ```php
 if (SessionHelper::validateSessionId($id)) {
     // Valid ID
+}
+```
+
+---
+
+## SessionSigner
+
+**Namespace:** `Toolkit\Session\Security`
+
+Provides HMAC-SHA256 signing for session data integrity verification.
+
+### Methods
+
+#### sign()
+
+Generates an HMAC signature for the given data.
+
+```php
+public function sign(string $data): string
+```
+
+**Parameters:**
+- `$data` (string): The data to sign.
+
+**Returns:** `string` - Hexadecimal HMAC signature (64 characters).
+
+**Example:**
+```php
+$signer = new SessionSigner();
+$signature = $signer->sign($sessionData);
+```
+
+#### verify()
+
+Verifies the HMAC signature against the data.
+
+```php
+public function verify(string $data, string $signature): bool
+```
+
+**Parameters:**
+- `$data` (string): The original data.
+- `$signature` (string): The provided signature.
+
+**Returns:** `bool` - True if valid, false otherwise.
+
+**Example:**
+```php
+if ($signer->verify($data, $signature)) {
+    // Data integrity confirmed
+} else {
+    // Data tampered!
+}
+```
+
+---
+
+## SessionMetadata
+
+**Namespace:** `Toolkit\Session\Metadata`
+
+Stores advanced metadata about a session including IP address, User-Agent, and timestamps.
+
+### Constructor
+
+```php
+public function __construct(?string $ipAddress = null, ?string $userAgent = null)
+```
+
+**Parameters:**
+- `$ipAddress` (string|null): Client IP address.
+- `$userAgent` (string|null): Client User-Agent string.
+
+### Methods
+
+#### getIpAddress()
+
+```php
+public function getIpAddress(): ?string
+```
+
+Returns the stored IP address.
+
+#### setIpAddress()
+
+```php
+public function setIpAddress(string $ip): void
+```
+
+Updates the IP address and last activity timestamp.
+
+#### getUserAgent()
+
+```php
+public function getUserAgent(): ?string
+```
+
+Returns the stored User-Agent.
+
+#### setUserAgent()
+
+```php
+public function setUserAgent(string $agent): void
+```
+
+Updates the User-Agent and last activity timestamp.
+
+#### getCreatedAt()
+
+```php
+public function getCreatedAt(): int
+```
+
+Returns the Unix timestamp when the session was created.
+
+#### getLastActivityAt()
+
+```php
+public function getLastActivityAt(): int
+```
+
+Returns the Unix timestamp of the last activity.
+
+#### updateActivity()
+
+```php
+public function updateActivity(): void
+```
+
+Updates the last activity timestamp to current time.
+
+#### toArray()
+
+```php
+public function toArray(): array
+```
+
+Converts metadata to an associative array for storage.
+
+#### fromArray()
+
+```php
+public static function fromArray(array $data): self
+```
+
+Creates a SessionMetadata instance from an array.
+
+**Example:**
+```php
+$meta = new SessionMetadata('192.168.1.1', 'Mozilla/5.0...');
+echo $meta->getIpAddress(); // 192.168.1.1
+
+// Store
+$data = $meta->toArray();
+
+// Restore
+$restored = SessionMetadata::fromArray($data);
+```
+
+---
+
+## EventDispatcher
+
+**Namespace:** `Toolkit\Session\Events`
+
+Manages session events and dispatches them to registered listeners.
+
+### Methods
+
+#### addListener()
+
+```php
+public function addListener(string $eventName, EventListenerInterface $listener): void
+```
+
+Registers a listener for a specific event.
+
+#### dispatch()
+
+```php
+public function dispatch(string $eventName, $data = null): void
+```
+
+Dispatches an event to all registered listeners.
+
+#### removeListener()
+
+```php
+public function removeListener(string $eventName, EventListenerInterface $listener): void
+```
+
+Removes a specific listener from an event.
+
+#### clearListeners()
+
+```php
+public function clearListeners(?string $eventName = null): void
+```
+
+Clears all listeners for a specific event or all events.
+
+**Example:**
+```php
+$dispatcher = new EventDispatcher();
+$dispatcher->addListener('session.start', $myListener);
+$dispatcher->dispatch('session.start', $sessionId);
+```
+
+---
+
+## EventListenerInterface
+
+**Namespace:** `Toolkit\Session\Contracts`
+
+Defines the contract for session event listeners.
+
+### Methods
+
+#### handle()
+
+```php
+public function handle(string $eventName, $data = null): void
+```
+
+Handles a session event.
+
+**Parameters:**
+- `$eventName` (string): The name of the event.
+- `$data` (mixed): Optional data associated with the event.
+
+**Example:**
+```php
+class MyListener implements EventListenerInterface
+{
+    public function handle(string $eventName, $data = null): void
+    {
+        echo "Event: $eventName, Data: " . json_encode($data);
+    }
 }
 ```
 
