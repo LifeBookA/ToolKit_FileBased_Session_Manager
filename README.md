@@ -154,6 +154,14 @@ echo "Removed {$removed} expired session files";
 | `destroy(): void` | Destroy session and delete file |
 | `getSessionId(): string` | Get current session ID |
 
+## Documentation
+
+- [Installation Guide](docs/installation.md) - Setup and configuration
+- [Usage Guide](docs/usage.md) - How to use the session manager with examples
+- [API Reference](docs/api.md) - Complete class and method documentation
+- [Testing Guide](docs/testing.md) - Debugging and testing strategies
+- [Session Overview](docs/session.md) - Architecture and design details
+
 ## File Structure
 
 ```
