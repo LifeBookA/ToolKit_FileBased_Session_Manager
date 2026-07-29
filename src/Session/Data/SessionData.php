@@ -328,7 +328,7 @@ class SessionData
             'createdAt' => $this->createdAt,
             'updatedAt' => $this->updatedAt,
             'metadata' => $this->metadata,
-        ], JSON_SORT_KEYS);
+        ], defined('JSON_SORT_KEYS') ? JSON_SORT_KEYS : 512);
 
         return \Toolkit\Session\Security\SessionIntegrity::verify($dataToVerify, $this->signature);
     }
@@ -347,7 +347,7 @@ class SessionData
             'createdAt' => $this->createdAt,
             'updatedAt' => $this->updatedAt,
             'metadata' => $this->metadata,
-        ], \JSON_SORT_KEYS);
+        ], defined('JSON_SORT_KEYS') ? JSON_SORT_KEYS : 512);
 
         $this->signature = \Toolkit\Session\Security\SessionIntegrity::sign($dataToSign);
     }
