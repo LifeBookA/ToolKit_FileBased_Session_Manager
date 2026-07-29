@@ -37,6 +37,16 @@ class SessionData
     public int $updatedAt;
 
     /**
+     * @var string|null HMAC signature for integrity verification
+     */
+    public ?string $signature = null;
+
+    /**
+     * @var array Metadata (IP, User-Agent, etc.)
+     */
+    public array $metadata = [];
+
+    /**
      * Create a new SessionData instance.
      *
      * @param string $id Session ID
@@ -44,19 +54,25 @@ class SessionData
      * @param array $expiries Expiry timestamps
      * @param int|null $createdAt Creation timestamp
      * @param int|null $updatedAt Update timestamp
+     * @param string|null $signature HMAC signature
+     * @param array $metadata Session metadata
      */
     public function __construct(
         string $id = '',
         array $data = [],
         array $expiries = [],
         ?int $createdAt = null,
-        ?int $updatedAt = null
+        ?int $updatedAt = null,
+        ?string $signature = null,
+        array $metadata = []
     ) {
         $this->id = $id;
         $this->data = $data;
         $this->expiries = $expiries;
         $this->createdAt = $createdAt ?? time();
         $this->updatedAt = $updatedAt ?? time();
+        $this->signature = $signature;
+        $this->metadata = $metadata;
     }
 
     /**
@@ -72,6 +88,8 @@ class SessionData
             'expiries' => $this->expiries,
             'createdAt' => $this->createdAt,
             'updatedAt' => $this->updatedAt,
+            'signature' => $this->signature,
+            'metadata' => $this->metadata,
         ];
     }
 
@@ -88,7 +106,9 @@ class SessionData
             $data['data'] ?? [],
             $data['expiries'] ?? [],
             $data['createdAt'] ?? null,
-            $data['updatedAt'] ?? null
+            $data['updatedAt'] ?? null,
+            $data['signature'] ?? null,
+            $data['metadata'] ?? []
         );
     }
 
@@ -234,5 +254,101 @@ class SessionData
     public function setId(string $id): void
     {
         $this->id = $id;
+    }
+
+    /**
+     * Get metadata value.
+     *
+     * @param string $key Metadata key
+     * @return mixed|null Metadata value or null if not found
+     */
+    public function getMetadata(string $key): mixed
+    {
+        return $this->metadata[$key] ?? null;
+    }
+
+    /**
+     * Set metadata value.
+     *
+     * @param string $key Metadata key
+     * @param mixed $value Metadata value
+     * @return void
+     */
+    public function setMetadata(string $key, mixed $value): void
+    {
+        $this->metadata[$key] = $value;
+    }
+
+    /**
+     * Get all metadata.
+     *
+     * @return array All metadata
+     */
+    public function getAllMetadata(): array
+    {
+        return $this->metadata;
+    }
+
+    /**
+     * Set the signature.
+     *
+     * @param string $signature HMAC signature
+     * @return void
+     */
+    public function setSignature(string $signature): void
+    {
+        $this->signature = $signature;
+    }
+
+    /**
+     * Get the signature.
+     *
+     * @return string|null HMAC signature
+     */
+    public function getSignature(): ?string
+    {
+        return $this->signature;
+    }
+
+    /**
+     * Verify the signature against current data.
+     *
+     * @return bool True if valid, false otherwise
+     */
+    public function verifySignature(): bool
+    {
+        if ($this->signature === null) {
+            return false;
+        }
+
+        $dataToVerify = json_encode([
+            'id' => $this->id,
+            'data' => $this->data,
+            'expiries' => $this->expiries,
+            'createdAt' => $this->createdAt,
+            'updatedAt' => $this->updatedAt,
+            'metadata' => $this->metadata,
+        ], JSON_SORT_KEYS);
+
+        return \Toolkit\Session\Security\SessionIntegrity::verify($dataToVerify, $this->signature);
+    }
+
+    /**
+     * Regenerate the signature.
+     *
+     * @return void
+     */
+    public function regenerateSignature(): void
+    {
+        $dataToSign = json_encode([
+            'id' => $this->id,
+            'data' => $this->data,
+            'expiries' => $this->expiries,
+            'createdAt' => $this->createdAt,
+            'updatedAt' => $this->updatedAt,
+            'metadata' => $this->metadata,
+        ], \JSON_SORT_KEYS);
+
+        $this->signature = \Toolkit\Session\Security\SessionIntegrity::sign($dataToSign);
     }
 }

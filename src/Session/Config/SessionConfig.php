@@ -42,6 +42,11 @@ class SessionConfig
     private static int $lockRetryDelay = 100;
 
     /**
+     * @var bool Enable HMAC integrity check
+     */
+    private static bool $enableIntegrityCheck = true;
+
+    /**
      * Initialize default storage directory if not set.
      */
     public static function init(): void
@@ -176,5 +181,26 @@ class SessionConfig
     public static function setLockRetryDelay(int $delay): void
     {
         self::$lockRetryDelay = max(1, $delay);
+    }
+
+    /**
+     * Check if integrity check is enabled.
+     *
+     * @return bool True if enabled, false otherwise
+     */
+    public static function isIntegrityCheckEnabled(): bool
+    {
+        return self::$enableIntegrityCheck;
+    }
+
+    /**
+     * Enable or disable integrity check.
+     *
+     * @param bool $enabled True to enable, false to disable
+     * @return void
+     */
+    public static function setIntegrityCheckEnabled(bool $enabled): void
+    {
+        self::$enableIntegrityCheck = $enabled;
     }
 }
