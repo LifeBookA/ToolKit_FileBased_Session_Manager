@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Toolkit\Session\Config;
+
+/**
+ * Class SessionConfig
+ * 
+ * Configuration settings for the session manager.
+ */
+class SessionConfig
+{
+    /**
+     * @var string Directory where session files are stored
+     */
+    private static string $storageDir = '';
+
+    /**
+     * @var string Encryption key for session data
+     */
+    private static string $encryptionKey = 'default-secret-key-change-me';
+
+    /**
+     * @var int Default TTL in seconds (1 hour)
+     */
+    private static int $defaultTtl = 3600;
+
+    /**
+     * @var string Encryption method ('xor' or 'openssl')
+     */
+    private static string $encryptionMethod = 'xor';
+
+    /**
+     * @var int Number of lock retry attempts
+     */
+    private static int $lockRetryAttempts = 5;
+
+    /**
+     * @var int Delay between lock retries in milliseconds
+     */
+    private static int $lockRetryDelay = 100;
+
+    /**
+     * Initialize default storage directory if not set.
+     */
+    public static function init(): void
+    {
+        if (self::$storageDir === '') {
+            self::$storageDir = dirname(__DIR__, 4) . '/sessions';
+        }
+    }
+
+    /**
+     * Get the storage directory.
+     *
+     * @return string The storage directory path
+     */
+    public static function getStorageDir(): string
+    {
+        self::init();
+        return self::$storageDir;
+    }
+
+    /**
+     * Set the storage directory.
+     *
+     * @param string $dir The directory path
+     * @return void
+     */
+    public static function setStorageDir(string $dir): void
+    {
+        self::$storageDir = rtrim($dir, DIRECTORY_SEPARATOR);
+    }
+
+    /**
+     * Get the encryption key.
+     *
+     * @return string The encryption key
+     */
+    public static function getEncryptionKey(): string
+    {
+        return self::$encryptionKey;
+    }
+
+    /**
+     * Set the encryption key.
+     *
+     * @param string $key The encryption key
+     * @return void
+     */
+    public static function setEncryptionKey(string $key): void
+    {
+        self::$encryptionKey = $key;
+    }
+
+    /**
+     * Get the default TTL.
+     *
+     * @return int The default TTL in seconds
+     */
+    public static function getDefaultTtl(): int
+    {
+        return self::$defaultTtl;
+    }
+
+    /**
+     * Set the default TTL.
+     *
+     * @param int $ttl The TTL in seconds
+     * @return void
+     */
+    public static function setDefaultTtl(int $ttl): void
+    {
+        self::$defaultTtl = $ttl;
+    }
+
+    /**
+     * Get the encryption method.
+     *
+     * @return string The encryption method ('xor' or 'openssl')
+     */
+    public static function getEncryptionMethod(): string
+    {
+        return self::$encryptionMethod;
+    }
+
+    /**
+     * Set the encryption method.
+     *
+     * @param string $method The encryption method ('xor' or 'openssl')
+     * @return void
+     */
+    public static function setEncryptionMethod(string $method): void
+    {
+        self::$encryptionMethod = strtolower($method);
+    }
+
+    /**
+     * Get the number of lock retry attempts.
+     *
+     * @return int The number of attempts
+     */
+    public static function getLockRetryAttempts(): int
+    {
+        return self::$lockRetryAttempts;
+    }
+
+    /**
+     * Set the number of lock retry attempts.
+     *
+     * @param int $attempts The number of attempts
+     * @return void
+     */
+    public static function setLockRetryAttempts(int $attempts): void
+    {
+        self::$lockRetryAttempts = max(1, $attempts);
+    }
+
+    /**
+     * Get the lock retry delay.
+     *
+     * @return int The delay in milliseconds
+     */
+    public static function getLockRetryDelay(): int
+    {
+        return self::$lockRetryDelay;
+    }
+
+    /**
+     * Set the lock retry delay.
+     *
+     * @param int $delay The delay in milliseconds
+     * @return void
+     */
+    public static function setLockRetryDelay(int $delay): void
+    {
+        self::$lockRetryDelay = max(1, $delay);
+    }
+}
