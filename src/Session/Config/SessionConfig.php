@@ -47,6 +47,36 @@ class SessionConfig
     private static bool $enableIntegrityCheck = true;
 
     /**
+     * @var string Storage driver type ('file', 'memory', 'redis', 'pdo')
+     */
+    private static string $driver = 'file';
+
+    /**
+     * @var \PDO|null PDO instance for database storage
+     */
+    private static ?\PDO $pdoInstance = null;
+
+    /**
+     * @var string PDO table name
+     */
+    private static string $pdoTable = 'sessions';
+
+    /**
+     * @var string PDO ID column name
+     */
+    private static string $pdoIdColumn = 'session_id';
+
+    /**
+     * @var string PDO data column name
+     */
+    private static string $pdoDataColumn = 'session_data';
+
+    /**
+     * @var string PDO expiry column name
+     */
+    private static string $pdoExpiryColumn = 'expires_at';
+
+    /**
      * Initialize default storage directory if not set.
      */
     public static function init(): void
@@ -202,5 +232,131 @@ class SessionConfig
     public static function setIntegrityCheckEnabled(bool $enabled): void
     {
         self::$enableIntegrityCheck = $enabled;
+    }
+
+    /**
+     * Get the storage driver type.
+     *
+     * @return string The driver type
+     */
+    public static function getDriver(): string
+    {
+        return self::$driver;
+    }
+
+    /**
+     * Set the storage driver type.
+     *
+     * @param string $driver The driver type ('file', 'memory', 'redis', 'pdo')
+     * @return void
+     */
+    public static function setDriver(string $driver): void
+    {
+        self::$driver = strtolower($driver);
+    }
+
+    /**
+     * Get the PDO instance.
+     *
+     * @return \PDO|null The PDO instance
+     */
+    public static function getPdoInstance(): ?\PDO
+    {
+        return self::$pdoInstance;
+    }
+
+    /**
+     * Set the PDO instance.
+     *
+     * @param \PDO $pdo The PDO instance
+     * @return void
+     */
+    public static function setPdoInstance(\PDO $pdo): void
+    {
+        self::$pdoInstance = $pdo;
+    }
+
+    /**
+     * Get the PDO table name.
+     *
+     * @return string The table name
+     */
+    public static function getPdoTable(): string
+    {
+        return self::$pdoTable;
+    }
+
+    /**
+     * Set the PDO table name.
+     *
+     * @param string $table The table name
+     * @return void
+     */
+    public static function setPdoTable(string $table): void
+    {
+        self::$pdoTable = $table;
+    }
+
+    /**
+     * Get the PDO ID column name.
+     *
+     * @return string The column name
+     */
+    public static function getPdoIdColumn(): string
+    {
+        return self::$pdoIdColumn;
+    }
+
+    /**
+     * Set the PDO ID column name.
+     *
+     * @param string $column The column name
+     * @return void
+     */
+    public static function setPdoIdColumn(string $column): void
+    {
+        self::$pdoIdColumn = $column;
+    }
+
+    /**
+     * Get the PDO data column name.
+     *
+     * @return string The column name
+     */
+    public static function getPdoDataColumn(): string
+    {
+        return self::$pdoDataColumn;
+    }
+
+    /**
+     * Set the PDO data column name.
+     *
+     * @param string $column The column name
+     * @return void
+     */
+    public static function setPdoDataColumn(string $column): void
+    {
+        self::$pdoDataColumn = $column;
+    }
+
+    /**
+     * Get the PDO expiry column name.
+     *
+     * @return string The column name
+     */
+    public static function getPdoExpiryColumn(): string
+    {
+        return self::$pdoExpiryColumn;
+    }
+
+    /**
+     * Set the PDO expiry column name.
+     *
+     * @param string $column The column name
+     * @return void
+     */
+    public static function setPdoExpiryColumn(string $column): void
+    {
+        self::$pdoExpiryColumn = $column;
     }
 }
