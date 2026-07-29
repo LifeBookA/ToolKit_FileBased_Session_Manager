@@ -18,6 +18,8 @@ use Toolkit\Session\Data\SessionData;
 use Toolkit\Session\Security\SessionIntegrity;
 use Toolkit\Session\Events\EventDispatcher;
 use Toolkit\Session\Events\SessionEventListener;
+use Toolkit\Session\Security\SessionSigner;
+use Toolkit\Session\Metadata\SessionMetadata;
 
 /**
  * Simple test runner for Session Manager components.
@@ -43,6 +45,8 @@ class SessionTestRunner implements SessionEventListener
         $this->testSessionIntegrity();
         $this->testEventDispatcher();
         $this->testSessionConfig();
+        $this->testSessionSigner();
+        $this->testSessionMetadata();
         
         $this->printSummary();
     }
@@ -172,6 +176,51 @@ class SessionTestRunner implements SessionEventListener
         SessionConfig::setIntegrityCheckEnabled(true);
         
         echo "  SessionConfig tests completed.\n\n";
+    }
+
+    /**
+     * Test SessionSigner.
+     */
+    private function testSessionSigner(): void
+    {
+        echo "Testing SessionSigner...\n";
+        
+        $signer = new SessionSigner();
+        $data = "test_session_data";
+        $signature = $signer->sign($data);
+        
+        $this->assert('Signature length is correct (64 chars)', strlen($signature) === 64);
+        $this->assert('Valid signature verified', $signer->verify($data, $signature));
+        $this->assert('Invalid signature rejected', !$signer->verify($data, "invalid_signature"));
+        $this->assert('Tampered data rejected', !$signer->verify($data . "tampered", $signature));
+        
+        echo "  SessionSigner tests completed.\n\n";
+    }
+
+    /**
+     * Test SessionMetadata.
+     */
+    private function testSessionMetadata(): void
+    {
+        echo "Testing SessionMetadata...\n";
+        
+        $meta = new SessionMetadata('127.0.0.1', 'TestAgent/1.0');
+        
+        $this->assert('IP Address set correctly', $meta->getIpAddress() === '127.0.0.1');
+        $this->assert('User Agent set correctly', $meta->getUserAgent() === 'TestAgent/1.0');
+        $this->assert('Created At set correctly', $meta->getCreatedAt() > 0);
+        
+        sleep(1);
+        $meta->updateActivity();
+        $this->assert('Activity updated correctly', $meta->getLastActivityAt() > $meta->getCreatedAt());
+        
+        $array = $meta->toArray();
+        $this->assert('toArray works correctly', isset($array['ip']) && isset($array['ua']));
+        
+        $meta2 = SessionMetadata::fromArray($array);
+        $this->assert('fromArray works correctly', $meta2->getIpAddress() === '127.0.0.1');
+        
+        echo "  SessionMetadata tests completed.\n\n";
     }
 
     /**
