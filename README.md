@@ -1,224 +1,249 @@
-# Toolkit Session Manager
+# 🚀 مدیریت سشن مبتنی بر فایل (File-Based Session Manager)
 
-A file-based session management system with encryption and TTL support for PHP 8.2+.
+یک کتابخانه قدرتمند، امن و سبک برای مدیریت سشن در PHP بدون نیاز به هیچ وابستگی خارجی (بدون Composer). این پروژه داده‌های سشن را در فایل‌های JSON رمزنگاری شده ذخیره کرده و امکانات پیشرفته‌ای مانند انقضای خودکار (TTL)، قفل‌گذاری اتمی، امضای دیجیتال HMAC، کشینگ لایه‌ای و فشرده‌سازی داده‌ها را ارائه می‌دهد.
 
-## Features
+## ✨ ویژگی‌های کلیدی
 
-- **File-based Storage**: Sessions are stored as encrypted JSON files
-- **Encryption Support**: XOR cipher or OpenSSL AES-256-CBC encryption
-- **TTL (Time To Live)**: Per-key expiration times
-- **Automatic Expiration**: Expired keys return null and are cleaned up
-- **File Locking**: Atomic read/write operations with retry mechanism
-- **Garbage Collection**: Remove old session files automatically
-- **No Dependencies**: Pure PHP, no Composer required
+- 🔒 **امنیت بالا**: رمزنگاری دوگانه (AES-256-CBC و XOR) + امضای دیجیتال HMAC-SHA256 برای جلوگیری از دستکاری داده‌ها.
+- 📁 **ذخیره‌سازی منعطف**: پشتیبانی از درایورهای مختلف شامل فایل (پیش‌فرض)، حافظه (Memory)، Redis و دیتابیس (PDO).
+- ⏱️ **مدیریت هوشمند زمان**: تعیین زمان انقضا (TTL) برای هر کلید یا کل سشن به صورت مجزا.
+- 🔐 **قفل‌گذاری اتمی**: استفاده از `flock` برای جلوگیری از تداخل در خواندن/نوشتن همزمان فایل‌ها.
+- 🧹 **جمع‌آوری زباله (GC)**: حذف خودکار سشن‌های منقضی شده برای بهینه‌سازی فضا.
+- 🍪 **کوکی‌های امن**: مدیریت پیشرفته کوکی‌ها با پرچم‌های `HttpOnly`، `Secure` و `SameSite`.
+- 🚀 **کشینگ لایه‌ای**: بهبود عملکرد با کش دو لایه (حافظه و Redis).
+- 🗜️ **فشرده‌سازی داده‌ها**: کاهش حجم فایل‌های سشن با الگوریتم‌های GZip/ZLib.
+- 🛠️ **سیستم لاگ و دیباگ**: ثبت رویدادها، خطاها و معیارهای عملکرد برای عیب‌یابی آسان.
+- 🧩 **سازگاری با استانداردها**: رعایت اصول SOLID و آماده برای интеграه با PSR-7 و PSR-11.
+- 📦 **بدون وابستگی**: نوشته شده با PHP خالص (Vanilla PHP 8.2+) و قابل استفاده در هر پروژه‌ای تنها با کپی کردن فایل‌ها.
 
-## Installation
-
-1. Copy the `Toolkit` directory to your project
-2. Include the bootstrap file in your application:
-
-```php
-require_once '/path/to/Toolkit/src/Bootstrap.php';
-Toolkit\Bootstrap::init();
-```
-
-## Configuration
-
-Configure session settings using `SessionConfig`:
-
-```php
-use Toolkit\Session\Config\SessionConfig;
-
-// Set storage directory
-SessionConfig::setStorageDir('/path/to/sessions');
-
-// Set encryption key (change from default!)
-SessionConfig::setEncryptionKey('your-secret-key');
-
-// Set default TTL (in seconds)
-SessionConfig::setDefaultTtl(3600);
-
-// Set encryption method ('xor' or 'openssl')
-SessionConfig::setEncryptionMethod('openssl');
-
-// Configure lock retry settings
-SessionConfig::setLockRetryAttempts(5);
-SessionConfig::setLockRetryDelay(100); // milliseconds
-```
-
-## Usage
-
-### Basic Session Operations
-
-```php
-use Toolkit\Session\SessionManager;
-
-// Create a new session manager
-$session = new SessionManager();
-
-// Start the session (auto-starts on first operation)
-$session->start();
-
-// Set values
-$session->set('user_id', 123);
-$session->set('username', 'john_doe');
-
-// Set with custom TTL (30 seconds)
-$session->set('otp_code', '123456', 30);
-
-// Get values
-$userId = $session->get('user_id');
-$username = $session->get('username');
-
-// Check if key exists
-if ($session->has('user_id')) {
-    echo "User is logged in";
-}
-
-// Delete a key
-$session->delete('otp_code');
-
-// Get all data
-$data = $session->all();
-
-// Clear all data
-$session->clear();
-
-// Save session to file
-$session->save();
-
-// Destroy session
-$session->destroy();
-```
-
-### TTL Example
-
-```php
-// Set a value that expires in 10 seconds
-$session->set('temporary', 'data', 10);
-
-// Before expiration
-echo $session->get('temporary'); // outputs: data
-
-// After 10 seconds
-echo $session->get('temporary'); // outputs: null (expired)
-```
-
-### Working with Specific Session ID
-
-```php
-use Toolkit\Session\Helpers\SessionHelper;
-
-// Generate a new session ID
-$sessionId = SessionHelper::generateSessionId();
-
-// Create session with specific ID
-$session = new SessionManager($sessionId);
-
-// Or retrieve from cookie
-$session = new SessionManager($_COOKIE['SESSION_ID'] ?? null);
-```
-
-### Garbage Collection
-
-```php
-// Manual garbage collection (removes files older than 24 hours)
-$session->gc();
-
-// Or with custom lifetime
-$collector = new \Toolkit\Session\GC\SessionGarbageCollector();
-$removed = $collector->collect(3600); // Remove files older than 1 hour
-echo "Removed {$removed} expired session files";
-```
-
-## API Reference
-
-### SessionInterface Methods
-
-| Method | Description |
-|--------|-------------|
-| `set(string $key, mixed $value, ?int $ttl = null): void` | Set a session value with optional TTL |
-| `get(string $key): mixed` | Get a session value (null if not found/expired) |
-| `delete(string $key): void` | Delete a session key |
-| `has(string $key): bool` | Check if key exists and is not expired |
-| `all(): array` | Get all non-expired session data |
-| `clear(): void` | Clear all session data |
-| `gc(): void` | Run garbage collection |
-
-### SessionManager Additional Methods
-
-| Method | Description |
-|--------|-------------|
-| `start(): void` | Start/load the session |
-| `save(): void` | Save session to file |
-| `destroy(): void` | Destroy session and delete file |
-| `getSessionId(): string` | Get current session ID |
-
-## Documentation
-
-- [Installation Guide](docs/installation.md) - Setup and configuration
-- [Usage Guide](docs/usage.md) - How to use the session manager with examples
-- [API Reference](docs/api.md) - Complete class and method documentation
-- [Testing Guide](docs/testing.md) - Debugging and testing strategies
-- [Session Overview](docs/session.md) - Architecture and design details
-
-## File Structure
+## 📂 ساختار پروژه
 
 ```
 Toolkit/
 ├── src/
-│   ├── Autoloader.php
-│   ├── Bootstrap.php
+│   ├── Autoloader.php              # بارگذار خودکار کلاس‌ها
+│   ├── Bootstrap.php               # راه‌انداز اولیه و تنظیمات محیطی
 │   └── Session/
-│       ├── Contracts/
-│       │   └── SessionInterface.php
-│       ├── Storage/
+│       ├── Contracts/              # اینترفیس‌ها
+│       │   ├── SessionInterface.php
+│       │   └── StorageDriverInterface.php
+│       ├── Storage/                # موتورهای ذخیره‌سازی
 │       │   ├── SessionFileStorage.php
-│       │   └── SessionLockManager.php
-│       ├── Encryption/
+│       │   ├── SessionLockManager.php
+│       │   ├── StorageManager.php
+│       │   └── Drivers/            # درایورهای Redis, PDO, Memory
+│       ├── Encryption/             # رمزنگاری و رمزگشایی
 │       │   ├── SessionEncryptor.php
 │       │   └── SessionDecryptor.php
-│       ├── Exceptions/
+│       ├── Security/               # امنیت و امضا
+│       │   ├── SessionSigner.php
+│       │   └── CookieManager.php
+│       ├── Compression/            # فشرده‌سازی داده‌ها
+│       │   └── CompressionHandler.php
+│       ├── Cache/                  # کشینگ لایه‌ای
+│       │   └── LayeredCache.php
+│       ├── Debug/                  # لاگ و دیباگ
+│       │   └── SessionLogger.php
+│       ├── Exceptions/             # کلاس‌های استثنا
 │       │   ├── SessionException.php
 │       │   ├── SessionExpiredException.php
 │       │   └── SessionNotFoundException.php
-│       ├── Config/
+│       ├── Config/                 # پیکربندی متمرکز
 │       │   └── SessionConfig.php
-│       ├── GC/
+│       ├── GC/                     # جمع‌آوری زباله
 │       │   └── SessionGarbageCollector.php
-│       ├── Helpers/
+│       ├── Helpers/                # توابع کمکی
 │       │   └── SessionHelper.php
-│       ├── Data/
+│       ├── Data/                   # ساختار داده‌های سشن
 │       │   └── SessionData.php
-│       └── SessionManager.php
-├── examples/
+│       ├── Events/                 # سیستم رویدادها
+│       │   └── EventDispatcher.php
+│       └── SessionManager.php      # کلاس اصلی مدیریت سشن
+├── examples/                       # مثال‌های کاربردی
 │   └── session_demo.php
-└── docs/
-    └── session.md
+├── tests/                          # تست‌های واحد و یکپارچگی
+├── docs/                           # مستندات تخصصی
+│   ├── installation.md
+│   ├── usage.md
+│   ├── api.md
+│   └── testing.md
+└── README.md
 ```
 
-## Running the Demo
+## 🛠️ نصب و راه‌اندازی
+
+نیازی به نصب هیچ بسته‌ای نیست! کافیست پوشه `src` را به پروژه خود کپی کنید.
+
+### ۱. کپی فایل‌ها
+کل پوشه `src` را به مسیر دلخواه در پروژه خود منتقل کنید.
+
+### ۲. بارگذاری خودکار (Autoload)
+در نقطه ورودی پروژه خود (مثلاً `index.php`)، فایل‌های `Autoloader.php` و `Bootstrap.php` را فراخوانی کنید:
+
+```php
+<?php
+require_once 'src/Autoloader.php';
+require_once 'src/Bootstrap.php';
+
+use Toolkit\Session\SessionManager;
+use Toolkit\Session\Config\SessionConfig;
+
+// تنظیمات دلخواه (اختیاری)
+SessionConfig::setEncryptionKey('کلید-خیلی-طولانی-و-امن-خود-را-اینجا-بگذارید');
+SessionConfig::setDefaultTtl(3600); // ۱ ساعت
+
+// شروع سشن
+$session = new SessionManager();
+$session->start();
+
+// استفاده از سشن
+$session->set('user_id', 123);
+echo $session->get('user_id'); // خروجی: 123
+```
+
+## ⚙️ پیکربندی (Configuration)
+
+تمامی تنظیمات در کلاس `SessionConfig` متمرکز شده‌اند. می‌توانید مقادیر پیش‌فرض را تغییر دهید:
+
+```php
+use Toolkit\Session\Config\SessionConfig;
+
+// مسیر ذخیره‌سازی فایل‌ها
+SessionConfig::setStorageDir('/path/to/sessions');
+
+// کلید رمزنگاری (حتماً تغییر دهید!)
+SessionConfig::setEncryptionKey('my-super-secret-key-32-chars!!');
+
+// روش رمزنگاری: 'xor' یا 'openssl'
+SessionConfig::setEncryptionMethod('openssl');
+
+// زمان انقضای پیش‌فرض (ثانیه)
+SessionConfig::setDefaultTtl(1800);
+
+// درایور ذخیره‌سازی: 'file', 'redis', 'pdo', 'memory'
+SessionConfig::setDriver('file');
+
+// تنظیمات قفل‌گذاری
+SessionConfig::setLockRetryAttempts(5);
+SessionConfig::setLockRetryDelay(100); // میلی‌ثانیه
+
+// تنظیمات امنیتی کوکی
+SessionConfig::setCookieSecure(true);
+SessionConfig::setCookieHttpOnly(true);
+SessionConfig::setCookieSameSite('Strict');
+```
+
+## 💡 نحوه استفاده
+
+### عملیات پایه
+
+```php
+// مقداردهی
+$session->set('username', 'Ali');
+$session->set('cart', ['item1', 'item2'], 300); // انقضا پس از ۳۰۰ ثانیه
+
+// بازیابی
+$user = $session->get('username');
+$cart = $session->get('cart');
+
+// بررسی وجود
+if ($session->has('username')) {
+    echo "سلام، " . $session->get('username');
+}
+
+// حذف یک کلید
+$session->delete('cart');
+
+// دریافت همه داده‌ها
+$allData = $session->all();
+
+// پاک کردن کامل سشن
+$session->clear();
+```
+
+### مدیریت چرخه حیات
+
+```php
+// شروع دستی (معمولاً در سازنده انجام می‌شود)
+$session->start();
+
+// ذخیره تغییرات (به صورت خودکار انجام می‌شود، اما می‌توان دستی فراخوانی کرد)
+$session->save();
+
+// نابودی کامل سشن (Logout)
+$session->destroy();
+
+// اجرای دستی جمع‌آوری زباله (حذف سشن‌های قدیمی)
+$session->gc();
+```
+
+### کار با رویدادها (Events)
+
+```php
+use Toolkit\Session\Events\EventDispatcher;
+
+$dispatcher = EventDispatcher::getInstance();
+
+// افزودن شنونده برای رویداد شروع سشن
+$dispatcher->listen('session.started', function($sessionId) {
+    error_log("سشن جدید شروع شد: $sessionId");
+});
+
+// افزودن شنونده برای رویداد حذف سشن
+$dispatcher->listen('session.destroyed', function($sessionId) {
+    error_log("سشن حذف شد: $sessionId");
+});
+```
+
+### لاگ و دیباگ
+
+```php
+use Toolkit\Session\Debug\SessionLogger;
+
+$logger = SessionLogger::getInstance();
+$logger->setLogLevel('debug'); // levels: debug, info, warning, error
+
+// لاگ‌ها در فایل sessions/debug.log ذخیره می‌شوند
+```
+
+## 🧪 اجرای تست‌ها
+
+برای اطمینان از صحت عملکرد، می‌توانید اسکریپت تست را اجرا کنید:
 
 ```bash
-cd /path/to/Toolkit
-php examples/session_demo.php
+php tests/test_new_features.php
+```
+یا برای تست‌های واحد (اگر PHPUnit نصب است):
+```bash
+./vendor/bin/phpunit
 ```
 
-The demo will:
-1. Create a new session
-2. Set values with different TTLs
-3. Wait for expiration
-4. Demonstrate all session operations
-5. Save and display results
+## 📚 مستندات بیشتر
 
-## Security Notes
+برای اطلاعات جزئی‌تر درباره متدها، کلاس‌ها و مثال‌های پیشرفته، فایل‌های زیر را در پوشه `docs/` مطالعه کنید:
 
-1. **Change the default encryption key** before using in production
-2. Use **OpenSSL encryption** for sensitive data
-3. Store session files in a **non-web-accessible directory**
-4. Consider setting `secure` flag on cookies for HTTPS connections
-5. Regularly run garbage collection to clean up old sessions
+- [نصب و پیکربندی](docs/installation.md)
+- [راهنمای استفاده](docs/usage.md)
+- [مرجع کامل API](docs/api.md)
+- [راهنمای تست و عیب‌یابی](docs/testing.md)
+- [ویژگی‌های جدید](docs/new_features.md)
 
-## License
+## 🔐 نکات امنیتی مهم
 
-MIT License - Feel free to use in your projects!
+1.  **کلید رمزنگاری**: حتماً مقدار پیش‌فرض `encryptionKey` را در `SessionConfig` به یک رشته تصادفی و طولانی تغییر دهید.
+2.  **مجوزهای فایل**: مطمئن شوید پوشه `sessions` فقط توسط وب‌سرور قابل خواندن و نوشتن باشد (`chmod 700`).
+3.  **HTTPS**: در محیط تولید، حتماً گزینه `CookieSecure` را فعال کنید تا کوکی‌ها فقط روی HTTPS ارسال شوند.
+4.  **جلوگیری از Fixation**: پس از ورود موفق کاربر، حتماً از متد `$session->regenerateId()` استفاده کنید.
+
+## 🤝 مشارکت در توسعه
+
+از ایده‌ها، گزارش باگ‌ها و درخواست‌های ویژگی جدید استقبال می‌کنیم. لطفاً برای مشارکت، یک Issue در گیت‌هاب ایجاد کنید یا Pull Request ارسال نمایید.
+
+## 📄 مجوز (License)
+
+این پروژه تحت مجوز MIT منتشر شده است. شما آزاد هستید که از آن در پروژه‌های شخصی و تجاری خود استفاده کنید.
+
+---
+**نسخه فعلی:** 1.0.0
+**توسعه‌دهنده:** Toolkit Team
+**مخزن گیت‌هاب:** [LifeBookA/ToolKit_FileBased_Session_Manager](https://github.com/LifeBookA/ToolKit_FileBased_Session_Manager)
