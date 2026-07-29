@@ -47,7 +47,7 @@ class SessionConfig
     public static function init(): void
     {
         if (self::$storageDir === '') {
-            self::$storageDir = dirname(__DIR__, 4) . '/sessions';
+            self::$storageDir = dirname(__DIR__, 3) . '/sessions';
         }
     }
 

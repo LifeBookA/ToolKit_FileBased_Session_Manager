@@ -24,7 +24,7 @@ class Autoloader
     public static function register(): void
     {
         // Set base directory to src/ folder
-        self::$baseDir = dirname(__DIR__) . DIRECTORY_SEPARATOR;
+        self::$baseDir = __DIR__ . DIRECTORY_SEPARATOR;
 
         // Register with spl_autoload_register
         spl_autoload_register([self::class, 'autoload']);
@@ -50,7 +50,7 @@ class Autoloader
         $relativeClass = substr($class, $len);
 
         // Replace namespace separators with directory separators
-        $file = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('\\', DIRECTORY_SEPARATOR, $relativeClass) . '.php';
+        $file = self::$baseDir . str_replace('\\', DIRECTORY_SEPARATOR, $relativeClass) . '.php';
 
         // If file exists, require it
         if (file_exists($file)) {
